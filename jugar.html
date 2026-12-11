@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sonic 1 (s1disasm) — Mega Drive en el navegador</title>
+<style>
+  :root{
+    --bg:#07080f; --panel:#0e1020; --line:#1e2340;
+    --blue:#1d6fe0; --blue2:#38a3ff; --yellow:#ffd23f; --red:#e8412a;
+    --txt:#e9edf7; --dim:#8e97b8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:
+      radial-gradient(circle at 20% 0%, #16224a 0%, transparent 55%),
+      radial-gradient(circle at 85% 10%, #2a0f38 0%, transparent 50%),
+      var(--bg);
+      color:var(--txt);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;}
+  body{padding:14px 14px 34px; touch-action:manipulation;}
+  .band{height:10px;border-radius:10px;margin-bottom:14px;
+    background:repeating-conic-gradient(#1d6fe0 0% 25%, #0b1a3a 0% 50%) 0 0/18px 18px;
+    box-shadow:0 0 24px rgba(56,163,255,.35);}
+  header{max-width:1000px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
+  h1{font-size:19px;margin:0;letter-spacing:.4px}
+  h1 span{color:var(--yellow)}
+  .tag{font-size:11px;color:var(--dim);letter-spacing:1.4px;text-transform:uppercase}
+  .pill{font-size:11px;border:1px solid var(--line);background:#0b0d1a;color:var(--blue2);
+        padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .pill.ok{color:#7cf08a;border-color:#20452c}
+  .pill.bad{color:#ff8f7e;border-color:#5a2320}
+  main{max-width:1000px;margin:0 auto}
+  .screen{position:relative;border:2px solid var(--line);border-radius:14px;overflow:hidden;
+    background:#000;box-shadow:0 18px 50px rgba(0,0,0,.7), inset 0 0 0 1px rgba(56,163,255,.15);}
+  .screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,.16) 0 1px, transparent 1px 3px);
+    mix-blend-mode:multiply;opacity:.5}
+  #game{width:100%;height:min(62vh,520px);background:#000}
+  /* aviso de foco */
+  #focusHint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;
+    font-size:11.5px;background:rgba(8,10,20,.86);border:1px solid var(--line);color:var(--yellow);
+    padding:5px 12px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .25s}
+  #focusHint.show{opacity:1}
+
+  /* ---- pad en pantalla ---- */
+  .pad{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;
+       margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;
+       background:linear-gradient(180deg,#0d1022,#0a0c18)}
+  .dpad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:6px}
+  .key{user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;
+       background:linear-gradient(180deg,#1b2140,#12162b);border:1px solid #2b3358;border-bottom-width:3px;
+       border-radius:12px;color:var(--txt);font:600 16px/1 ui-monospace,monospace;cursor:pointer;
+       transition:transform .05s, background .05s, border-color .05s}
+  .key:active,.key.on{background:linear-gradient(180deg,#2f7de0,#1d5cb0);border-color:#59a6ff;transform:translateY(2px)}
+  .key.blank{visibility:hidden}
+  .actions{display:grid;grid-template-columns:repeat(4,minmax(64px,1fr));gap:10px;justify-items:stretch}
+  .key.big{height:58px;font-size:15px;letter-spacing:.5px}
+  .key.start{background:linear-gradient(180deg,#3a2a12,#241a0b);border-color:#6b5220;color:var(--yellow)}
+  .key.start:active,.key.start.on{background:linear-gradient(180deg,#c9992b,#8a6a1c);color:#1a1205}
+  .padlabel{grid-column:1/-1;font-size:11px;color:var(--dim);letter-spacing:1.2px;text-transform:uppercase}
+  .grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:14px}
+  @media (max-width:760px){
+    .grid2{grid-template-columns:1fr}
+    .pad{grid-template-columns:1fr}
+    .dpad{grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);justify-content:center}
+  }
+  .card{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#0d1022,#0a0c18);padding:14px 16px}
+  .card h2{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--blue2);margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  td{padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.06);vertical-align:top}
+  td:first-child{width:140px;color:var(--dim)}
+  kbd{display:inline-block;background:#151a30;border:1px solid #2b3358;border-bottom-width:2px;
+      border-radius:5px;padding:1px 6px;font:inherit;font-size:11.5px;color:var(--yellow)}
+  .note{font-size:11.5px;color:var(--dim);line-height:1.55;margin:8px 0 0}
+  .rom{font-size:11.5px;color:var(--dim);line-height:1.7}
+  .rom b{color:var(--txt);font-weight:600}
+  #diag{display:none;margin-top:12px;font-size:11.5px;line-height:1.5;color:#ffb4a8;
+        border:1px solid #5a2320;background:#1a0f0d;border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+  footer{max-width:1000px;margin:16px auto 0;font-size:11px;color:#5d6685;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<header>
+  <div>
+    <div class="tag">s1disasm · Genesis Plus GX (WASM) · local</div>
+    <h1>Sonic the Hedgehog <span>1</span> — ROM compilada aquí mismo</h1>
+  </div>
+  <div class="pill" id="status">iniciando…</div>
+</header>
+
+<main>
+  <div class="screen">
+    <div id="game"></div>
+    <div id="focusHint">Clic en la pantalla para activar el teclado · o usá los botones de abajo</div>
+  </div>
+
+  <!-- Botones en pantalla: funcionan con mouse y con dedo, sin depender del teclado -->
+  <div class="pad">
+    <div>
+      <div class="padlabel">Mover</div>
+      <div class="dpad">
+        <div class="key blank"></div>
+        <div class="key" data-btn="4">↑</div>
+        <div class="key blank"></div>
+        <div class="key" data-btn="6">←</div>
+        <div class="key" data-btn="3">START</div>
+        <div class="key" data-btn="7">→</div>
+        <div class="key blank"></div>
+        <div class="key" data-btn="5">↓</div>
+        <div class="key blank"></div>
+      </div>
+    </div>
+    <div>
+      <div class="padlabel">Botones · los tres saltan · START = empezar/pausa</div>
+      <div class="actions">
+        <div class="key big" data-btn="0">A</div>
+        <div class="key big" data-btn="1">B</div>
+        <div class="key big" data-btn="8">C</div>
+        <div class="key big start" data-btn="3">START</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Si preferís el teclado</h2>
+      <table>
+        <tr><td>Mover a Sonic</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+        <tr><td>Salto (A/B/C)</td><td><kbd>X</kbd> <kbd>Z</kbd> <kbd>S</kbd> <kbd>A</kbd></td></tr>
+        <tr><td>START / pausa</td><td><kbd>Enter</kbd></td></tr>
+        <tr><td>SELECT</td><td><kbd>V</kbd></td></tr>
+        <tr><td>Menú ⚙</td><td>save state, fullscreen, filtros, remapear teclas</td></tr>
+      </table>
+      <p class="note">El teclado solo funciona si el foco está <b>dentro</b> del recuadro del juego:
+        hacé clic una vez sobre la pantalla. Si estás en un celular o no responde, usá el pad de arriba.</p>
+    </div>
+    <div class="card">
+      <h2>Acerca de esta ROM</h2>
+      <p class="rom">
+        Fuente: <b>sonicretro/s1disasm</b><br>
+        Ensamblador: <b>asl</b> + <b>p2bin</b> (Linux-x86_64)<br>
+        Script: <b>build.lua</b> con Lua 5.4<br>
+        Verificación: <b>bit-perfect con REV01</b><br>
+        MD5: <b>09dadb5071eb35050067a32462e39c5f</b>
+      </p>
+    </div>
+  </div>
+  <div id="selectorRom" style="display:none;margin:14px 0;padding:16px;border:1px solid var(--line);
+       border-radius:14px;background:#101728">
+    <b style="display:block;margin-bottom:6px">Elegí tu ROM de Sonic 1 (.bin / .md / .gen)</b>
+    <p style="margin:0 0 10px;font-size:12px;color:#93a4c4;line-height:1.5">
+      El juego se carga desde tu propio archivo y no se sube a ningún lado:
+      queda solo en esta pestaña.</p>
+    <input id="archivoRom" type="file" accept=".bin,.md,.gen,.smd"
+           style="font-size:13px;color:#eaf0fb">
+  </div>
+  <div id="diag"></div>
+</main>
+
+<footer>
+  Contenido con fines educativos. Sonic the Hedgehog © SEGA. Desensamblado por Sonic Retro.
+</footer>
+
+<!-- ============================================================
+     1) SHIM PARA ORÍGENES OPACOS (iframe sandbox del preview)
+     En un iframe con sandbox="allow-scripts" el documento tiene
+     origen opaco y leer window.localStorage lanza SecurityError,
+     lo que aborta la inicialización de EmulatorJS. Instalamos un
+     storage en memoria para que el emulador pueda arrancar igual.
+     ============================================================ -->
+<script>
+(function () {
+  var mem = Object.create(null);
+  var shim = {
+    getItem: function (k) { k = String(k); return k in mem ? mem[k] : null; },
+    setItem: function (k, v) { mem[String(k)] = String(v); },
+    removeItem: function (k) { delete mem[String(k)]; },
+    clear: function () { mem = Object.create(null); },
+    key: function (i) { return Object.keys(mem)[i] || null; }
+  };
+  Object.defineProperty(shim, 'length', { get: function () { return Object.keys(mem).length; } });
+
+  var shimmed = [];
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    var broken = false;
+    try { void window[name]; } catch (e) { broken = true; }
+    if (broken) {
+      try {
+        Object.defineProperty(window, name, { get: function () { return shim; }, configurable: true });
+        shimmed.push(name);
+      } catch (e) {}
+    }
+  });
+  window.__EJS_SHIM__ = shimmed;
+})();
+</script>
+
+<script>
+  /* ---------- 2) configuración del emulador ---------- */
+  EJS_player = '#game';
+  EJS_core = 'segaMD';
+  EJS_gameUrl = '';   // la pone el selector de abajo
+  EJS_gameName = 'Sonic the Hedgehog (s1disasm build)';
+  EJS_pathtodata = 'data/';
+  EJS_startOnLoaded = true;
+  EJS_language = 'es-ES';
+  EJS_volume = 0.35;
+  EJS_color = '#1d6fe0';
+  /* En un iframe sandbox (origen opaco) IndexedDB también está prohibido:
+     desactivamos las bases de datos -> EmulatorJS usa storage en memoria. */
+  EJS_disableDatabases = true;
+  EJS_defaultOptions = { 'save-state-location': 'browser' };
+</script>
+
+<script>
+  /* ---------- 3) pad en pantalla: inyecta input directo al core ---------- */
+  (function () {
+    // Índices RetroPad que usa EmulatorJS: 0=B, 1=Y, 2=SELECT, 3=START,
+    // 4=UP, 5=DOWN, 6=LEFT, 7=RIGHT, 8=A, 9=X
+    var KEYCODES = { 3: 13, 4: 38, 5: 40, 6: 37, 7: 39, 0: 88, 1: 83, 8: 90, 9: 65 };
+
+    function send(idx, down) {
+      var ejs = window.EJS_emulator;
+      var gm = ejs && ejs.gameManager;
+      if (gm && typeof gm.simulateInput === 'function') {
+        gm.simulateInput(0, idx, down ? 1 : 0);
+        return true;
+      }
+      // Fallback: evento de teclado sintético al contenedor del emulador
+      var parent = ejs && ejs.elements && ejs.elements.parent;
+      if (!parent) return false;
+      var code = KEYCODES[idx];
+      if (!code) return false;
+      var ev = new KeyboardEvent(down ? 'keydown' : 'keyup',
+        { bubbles: true, cancelable: true, keyCode: code, which: code });
+      try { Object.defineProperty(ev, 'keyCode', { get: function () { return code; } }); } catch (e) {}
+      try { Object.defineProperty(ev, 'which', { get: function () { return code; } }); } catch (e) {}
+      parent.dispatchEvent(ev);
+      return true;
+    }
+
+    function releaseAll() { [0,1,2,3,4,5,6,7,8,9].forEach(function (i) { send(i, false); }); }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-btn]'), function (el) {
+      var idx = parseInt(el.getAttribute('data-btn'), 10);
+      function press(e) { e.preventDefault(); el.classList.add('on'); send(idx, true); }
+      function release(e) { if (e) e.preventDefault(); el.classList.remove('on'); send(idx, false); }
+      el.addEventListener('pointerdown', press);
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('pointerleave', release);
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    });
+    window.addEventListener('blur', releaseAll);
+  })();
+
+  /* ---------- 4) estado, foco y diagnóstico ---------- */
+  (function () {
+    var status = document.getElementById('status');
+    var hint = document.getElementById('focusHint');
+    var diag = document.getElementById('diag');
+    var shown = false;
+
+    function showHint() { hint.classList.add('show'); setTimeout(function () { hint.classList.remove('show'); }, 2600); }
+    function fail(msg) {
+      status.textContent = 'error al iniciar';
+      status.className = 'pill bad';
+      diag.style.display = 'block';
+      diag.textContent = msg;
+    }
+    window.addEventListener('error', function (ev) {
+      if (!window.EJS_emulator) fail('No se pudo iniciar el emulador:\n' + (ev.message || ev.error));
+    });
+
+    var t0 = Date.now();
+    var timer = setInterval(function () {
+      var ejs = window.EJS_emulator;
+      if (ejs && ejs.started) {
+        clearInterval(timer);
+        status.textContent = 'listo · clic para jugar';
+        status.className = 'pill ok';
+        showHint();
+        return;
+      }
+      if (ejs && ejs.gameManager) {
+        status.textContent = 'cargando núcleo…';
+      }
+      if (Date.now() - t0 > 60000 && !ejs) {
+        clearInterval(timer);
+        fail('El emulador no llegó a inicializarse después de 60 s.\n' +
+             'Probá recargar la página (Ctrl+Shift+R) o abrir /play/ directamente.');
+      }
+    }, 500);
+
+    // Forzar foco dentro del emulador (necesario para que el teclado funcione)
+    document.addEventListener('pointerdown', function () {
+      var ejs = window.EJS_emulator;
+      var p = ejs && ejs.elements && ejs.elements.parent;
+      try { window.focus(); } catch (e) {}
+      if (p) { try { p.focus(); } catch (e) {} }
+    }, true);
+  })();
+</script>
+
+<script>
+  /* Si se abre el HTML como archivo suelto (file:) o el servidor no entrega
+     data/loader.js, avisamos en claro en vez de dejar una pantalla negra. */
+  (function () {
+    var d = document.getElementById('diag');
+    function warn(msg) {
+      document.getElementById('status').textContent = 'sin servidor';
+      document.getElementById('status').className = 'pill bad';
+      d.style.display = 'block';
+      d.textContent = msg;
+    }
+    if (location.protocol === 'file:') {
+      warn('Este archivo necesita el servidor local: abrí la vista previa del proceso\n' +
+           '"Emulador Sonic 1" (puerto 8000) o ejecutá  python3 serve.py 8000  y entrá a\n' +
+           'http://localhost:8000/play/');
+    }
+    window.addEventListener('load', function () {
+      if (typeof window.EJS_emulator === 'undefined' && location.protocol !== 'file:') {
+        setTimeout(function () {
+          if (typeof window.EJS_emulator === 'undefined')
+            warn('No se pudo cargar data/loader.js. Verificá que la carpeta play/data/ esté\n' +
+                 'completa y que estés entrando por http://.../play/ (no como archivo suelto).');
+        }, 4000);
+      }
+    });
+  })();
+</script>
+<script>
+  /* ---------- 6) elegir el ROM desde el dispositivo ---------- */
+  (function () {
+    var cargado = false;
+    function arrancar(url, nombre) {
+      if (cargado) return;
+      cargado = true;
+      EJS_gameUrl = url;
+      EJS_gameName = nombre || 'Sonic the Hedgehog';
+      var s = document.createElement('script');
+      s.src = 'data/loader.js';
+      s.onerror = function () { window.__loaderFailed = true; };
+      document.body.appendChild(s);
+      var sel = document.getElementById('selectorRom');
+      if (sel) sel.style.display = 'none';
+    }
+
+    // si hay un ROM en la carpeta (s1built.bin), arranca solo
+    fetch('s1built.bin', {method: 'HEAD'}).then(function (r) {
+      if (r.ok) { arrancar('s1built.bin', 'Sonic the Hedgehog (build propio)'); }
+      else { document.getElementById('selectorRom').style.display = 'block'; }
+    }).catch(function () {
+      document.getElementById('selectorRom').style.display = 'block';
+    });
+
+    window.addEventListener('DOMContentLoaded', function () {
+      var input = document.getElementById('archivoRom');
+      if (!input) return;
+      input.addEventListener('change', function () {
+        var f = input.files && input.files[0];
+        if (!f) return;
+        arrancar(URL.createObjectURL(f), f.name.replace(/\.(bin|gen|md|smd)$/i, ''));
+      });
+    });
+  })();
+</script>
+</body>
+</html>

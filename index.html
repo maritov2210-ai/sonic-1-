@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sonic 1 — Green Hill (mi nivel) · jugar y editar</title>
+<style>
+  :root{--bg:#070d1a;--card:#131c2e;--line:#2a3550;--txt:#eaf0fb;--dim:#93a4c4;--acc:#ffcf3d}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;background:radial-gradient(120% 90% at 50% 0%,#122140 0%,var(--bg) 60%);
+       color:var(--txt);font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+       display:flex;justify-content:center;padding:22px 16px 40px}
+  main{width:100%;max-width:560px}
+  h1{font-size:22px;line-height:1.2;margin:0 0 4px}
+  h1 b{color:var(--acc)}
+  p.sub{margin:0 0 20px;color:var(--dim);font-size:13.5px;line-height:1.5}
+  .tarjeta{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+  .tarjeta h2{margin:0 0 4px;font-size:15px}
+  .tarjeta p{margin:0 0 12px;color:var(--dim);font-size:12.5px;line-height:1.5}
+  a.boton{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+    font-weight:800;font-size:15px;padding:15px 16px;border-radius:12px;color:#04180d;
+    background:linear-gradient(#43e08a,#22a862);border:1px solid #2fd07c}
+  a.boton.azul{background:linear-gradient(#4aa8ff,#1f6fd0);color:#031426;border-color:#3f9bff}
+  ul{margin:8px 0 0 18px;padding:0;color:var(--dim);font-size:12.5px;line-height:1.6}
+  code{background:#0008;padding:1px 5px;border-radius:5px;color:#ffd97a;font-size:12px}
+  .pie{color:#6d7d9c;font-size:11.5px;text-align:center;line-height:1.6;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <h1><b>Green Hill</b> — mi versión del nivel</h1>
+  <p class="sub">Sonic 1 (Mega Drive) compilado con el desensamblado y editado con el constructor.
+     Corre en el navegador: sirve igual en la compu, el celular o la tablet.</p>
+
+  <div class="tarjeta">
+    <h2>▶ Jugar</h2>
+    <p>Emulador (Genesis Plus GX en WebAssembly). Elegís tu propio ROM y en el celular
+       aparecen los botones en pantalla: cruceta, <b>A/B/C</b> y <b>Start</b>.</p>
+    <a class="boton" href="jugar.html">Jugar Sonic 1 — Green Hill</a>
+  </div>
+
+  <div class="tarjeta">
+    <h2>🧱 Editar el nivel</h2>
+    <p>Constructor con las piezas, bloques y objetos reales del ROM.</p>
+    <a class="boton azul" href="ghz.html">Abrir el editor</a>
+  </div>
+
+  <div class="tarjeta">
+    <h2>📱 En el celular o la tablet</h2>
+    <ul>
+      <li>Abrí esta misma página en el navegador del dispositivo (Chrome o Safari).</li>
+      <li>Tocá <b>Jugar</b> y elegí el archivo <code>.bin</code> desde la memoria del teléfono.</li>
+      <li>Los controles táctiles ya vienen puestos; para pantalla completa, girá el teléfono.</li>
+    </ul>
+  </div>
+
+  <p class="pie">Gráficos y música originales © SEGA. Esta página no incluye el juego:
+     cada uno usa su propia copia del ROM.</p>
+</main>
+</body>
+</html>
